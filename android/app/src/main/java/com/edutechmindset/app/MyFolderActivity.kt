@@ -66,9 +66,8 @@ class MyFolderActivity : AppCompatActivity() {
         val row2 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, 14)
-            addView(makePortal("🎬 وسائطي", "#0D9488") {
-                currentFilter = "Video"
-                refreshListAsync()
+            addView(makePortal("📷 ماسح PDF", "#0D9488") {
+                startActivity(Intent(this@MyFolderActivity, SmartDocScannerActivity::class.java))
             })
             addView(makePortal("📂 استيراد ملف", "#D97706") {
                 importAnyFileLauncher.launch(arrayOf("application/pdf", "application/msword", "audio/*", "video/*", "image/*"))

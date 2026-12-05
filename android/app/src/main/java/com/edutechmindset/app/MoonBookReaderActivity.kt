@@ -2,6 +2,7 @@ package com.edutechmindset.app
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
 import android.graphics.pdf.PdfRenderer
@@ -410,6 +411,8 @@ class MoonBookReaderActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         topBar.addView(btnBookmark)
+        topBar.addView(pillBtn("📝", "#1E293B") { showPageNoteDialog() })
+        topBar.addView(pillBtn("✏️", "#0284C7") { explainCurrentPageOnWhiteboard() })
         topBar.addView(pillBtn("📑", "#1E293B") { showBookmarksDialog() })
         topBar.addView(pillBtn("☀️", "#1E293B") { showBrightnessDialog() })
         rootLayout.addView(topBar)
@@ -537,6 +540,67 @@ class MoonBookReaderActivity : AppCompatActivity() {
                 }
             } catch (_: Exception) {
                 runOnUiThread { views.spinner.visibility = View.GONE }
+            }
+        }
+    }
+
+
+    private fun showPageNoteDialog() {
+        val existing = db.getPageNote(currentPath, currentPage)
+        val input = EditText(this).apply {
+            setText(existing)
+            hint = "اكتب ملاحظتك أو ملخصك لهذه الصفحة..."
+            minLines = 3
+            setPadding(32, 24, 32, 24)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("📝 ملاحظة صفحة ${currentPage + 1}")
+            .setView(input)
+            .setPositiveButton("حفظ") { _, _ ->
+                db.savePageNote(currentPath, currentPage, input.text.toString())
+                Toast.makeText(this, "✅ تم حفظ الملاحظة", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("كل الملاحظات") { _, _ -> showAllNotesDialog() }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun showAllNotesDialog() {
+        val notes = db.listBookNotes(currentPath)
+        if (notes.isEmpty()) {
+            Toast.makeText(this, "لا توجد ملاحظات محفوظة لهذا الكتاب بعد", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = notes.map { "📝 ص ${it.pageIndex + 1}: ${it.noteText.take(45)}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("ملاحظات الكتاب ($currentTitle)")
+            .setItems(labels) { _, which ->
+                currentPage = notes[which].pageIndex.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+                loadCurrentPage()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun explainCurrentPageOnWhiteboard() {
+        val cacheKey = "${currentPage}_${themeMode.name}"
+        val bmp = pageCache.get(cacheKey)
+        if (bmp == null || bmp.isRecycled) {
+            Toast.makeText(this, "انتظر تحميل الصفحة ثم حاول مرة أخرى", Toast.LENGTH_SHORT).show()
+            return
+        }
+        ioExecutor.execute {
+            try {
+                val tmp = File(cacheDir, "wb_page_${currentPage}_${System.currentTimeMillis()}.png")
+                tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 92, it) }
+                runOnUiThread {
+                    val i = Intent(this, SmartWhiteboardActivity::class.java).apply {
+                        putExtra("BG_IMAGE_PATH", tmp.absolutePath)
+                    }
+                    startActivity(i)
+                }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, "❌ تعذر فتح السبورة: ${e.message}", Toast.LENGTH_SHORT).show() }
             }
         }
     }

@@ -401,14 +401,14 @@ class MainActivity : BridgeActivity() {
                     connectTimeout = 6000
                     readTimeout = 6000
                     setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "EduTechMindset-Android/3.3.0")
+                    setRequestProperty("User-Agent", "EduTechMindset-Android/3.4.0")
                 }
                 if (conn.responseCode != 200) return@execute
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 val json = org.json.JSONObject(body)
                 val tag = json.optString("tag_name", "").trim().removePrefix("v")
                 val htmlUrl = json.optString("html_url", "https://github.com/baselashraf800-afk/edutech-mindset-v2/releases/latest")
-                val currentVer = packageManager.getPackageInfo(packageName, 0).versionName ?: "3.3.0"
+                val currentVer = packageManager.getPackageInfo(packageName, 0).versionName ?: "3.4.0"
                 if (tag.isNotBlank() && isNewerVersion(tag, currentVer)) {
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
@@ -442,7 +442,7 @@ class MainActivity : BridgeActivity() {
 
     inner class EduTechAndroidBridge {
         @JavascriptInterface
-        fun getAppVersion(): String = "3.3.0"
+        fun getAppVersion(): String = "3.4.0"
 
         @JavascriptInterface
         fun saveBase64File(base64Data: String, fileName: String, mimeType: String, subFolder: String?): String {
@@ -494,6 +494,12 @@ class MainActivity : BridgeActivity() {
 
         @JavascriptInterface
         fun openFileManager() = openMyFolder()
+
+        @JavascriptInterface
+        fun openDocScanner() {
+            if (!isTrustedBridgeOrigin()) return
+            runOnUiThread { startActivity(Intent(this@MainActivity, SmartDocScannerActivity::class.java)) }
+        }
 
         @JavascriptInterface
         fun openWhiteboard() {

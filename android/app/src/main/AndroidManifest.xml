@@ -81,6 +81,11 @@
             android:theme="@style/Theme.AppCompat.NoActionBar" />
 
         <activity
+            android:name=".SmartDocScannerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
+
+        <activity
             android:name=".MoonBookReaderActivity"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.NoActionBar" />

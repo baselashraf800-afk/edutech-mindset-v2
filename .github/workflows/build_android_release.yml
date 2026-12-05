@@ -53,15 +53,17 @@ jobs:
         id: ver
         run: |
           V=$(grep -oP 'versionName\s+"\K[^"]+' android/app/build.gradle | head -n1)
-          echo "version=${V:-3.3.0}" >> "$GITHUB_OUTPUT"
+          echo "version=${V:-3.4.0}" >> "$GITHUB_OUTPUT"
 
-      - name: Prepare release APK copy
+      - name: Prepare signed installable APK & AAB copy
         run: |
           mkdir -p release_out
-          APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n1)
+          # Never ship an unsigned release APK; fall back to signed debug APK if release keystore secret is not configured
+          APK=$(find android/app/build/outputs/apk/release -name "*.apk" ! -name "*unsigned*" | head -n1)
           if [ -z "$APK" ]; then
             APK=$(find android/app/build/outputs/apk/debug -name "*.apk" | head -n1)
           fi
+          echo "Selected installable APK: $APK"
           cp "$APK" "release_out/EduTech-Mindset-${{ steps.ver.outputs.version }}.apk"
           AAB=$(find android/app/build/outputs/bundle/release -name "*.aab" | head -n1 || true)
           if [ -n "$AAB" ]; then

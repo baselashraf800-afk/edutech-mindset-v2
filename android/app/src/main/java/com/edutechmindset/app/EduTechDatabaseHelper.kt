@@ -24,8 +24,15 @@ data class BookProgressRecord(
     val bookmarks: Set<Int> = emptySet()
 )
 
+data class PageNoteRecord(
+    val bookPath: String,
+    val pageIndex: Int,
+    val noteText: String,
+    val updatedAt: Long
+)
+
 class EduTechDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "edutech_v310_local.db", null, 1) {
+    SQLiteOpenHelper(context, "edutech_v310_local.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -50,6 +57,15 @@ class EduTechDatabaseHelper(context: Context) :
             )"""
         )
         db.execSQL(
+            """CREATE TABLE IF NOT EXISTS book_notes (
+                book_path TEXT NOT NULL,
+                page_index INTEGER NOT NULL,
+                note_text TEXT NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (book_path, page_index)
+            )"""
+        )
+        db.execSQL(
             """CREATE TABLE IF NOT EXISTS kv_store (
                 k TEXT PRIMARY KEY,
                 v TEXT,
@@ -58,7 +74,19 @@ class EduTechDatabaseHelper(context: Context) :
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL(
+                """CREATE TABLE IF NOT EXISTS book_notes (
+                    book_path TEXT NOT NULL,
+                    page_index INTEGER NOT NULL,
+                    note_text TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY (book_path, page_index)
+                )"""
+            )
+        }
+    }
 
     fun recordSavedFile(title: String, path: String, category: String, mimeType: String, sizeBytes: Long) {
         val cv = ContentValues().apply {
@@ -149,6 +177,44 @@ class EduTechDatabaseHelper(context: Context) :
         }
         writableDatabase.insertWithOnConflict("book_progress", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
         return added
+    }
+
+    fun savePageNote(bookPath: String, pageIndex: Int, noteText: String) {
+        val trimmed = noteText.trim()
+        if (trimmed.isEmpty()) {
+            writableDatabase.delete("book_notes", "book_path = ? AND page_index = ?", arrayOf(bookPath, pageIndex.toString()))
+            return
+        }
+        val cv = ContentValues().apply {
+            put("book_path", bookPath)
+            put("page_index", pageIndex)
+            put("note_text", trimmed)
+            put("updated_at", System.currentTimeMillis())
+        }
+        writableDatabase.insertWithOnConflict("book_notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun getPageNote(bookPath: String, pageIndex: Int): String {
+        readableDatabase.rawQuery(
+            "SELECT note_text FROM book_notes WHERE book_path = ? AND page_index = ?",
+            arrayOf(bookPath, pageIndex.toString())
+        ).use { c ->
+            if (c.moveToFirst()) return c.getString(0) ?: ""
+        }
+        return ""
+    }
+
+    fun listBookNotes(bookPath: String): List<PageNoteRecord> {
+        val list = mutableListOf<PageNoteRecord>()
+        readableDatabase.rawQuery(
+            "SELECT book_path, page_index, note_text, updated_at FROM book_notes WHERE book_path = ? ORDER BY page_index ASC",
+            arrayOf(bookPath)
+        ).use { c ->
+            while (c.moveToNext()) {
+                list.add(PageNoteRecord(c.getString(0), c.getInt(1), c.getString(2), c.getLong(3)))
+            }
+        }
+        return list
     }
 
     fun getBookProgress(path: String): BookProgressRecord? {

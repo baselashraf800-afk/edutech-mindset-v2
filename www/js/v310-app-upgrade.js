@@ -215,6 +215,7 @@
         '<button type="button" class="edu-dq-btn" data-dq="folder">📁 مجلدي</button>' +
         '<button type="button" class="edu-dq-btn" data-dq="wb">✏️ السبورة</button>' +
         '<button type="button" class="edu-dq-btn" data-dq="books">📚 الكتب</button>' +
+        '<button type="button" class="edu-dq-btn" data-dq="scan">📷 الماسح</button>' +
         '<button type="button" class="edu-dq-btn" data-dq="float">🤖 العائم</button>';
     }
     strip.innerHTML = html;
@@ -233,6 +234,7 @@
         if (act === "folder" && global.EduTechAndroid.openMyFolder) global.EduTechAndroid.openMyFolder();
         else if (act === "wb" && global.EduTechAndroid.openWhiteboard) global.EduTechAndroid.openWhiteboard();
         else if (act === "books" && global.EduTechAndroid.openBookReader) global.EduTechAndroid.openBookReader();
+        else if (act === "scan" && global.EduTechAndroid.openDocScanner) global.EduTechAndroid.openDocScanner();
         else if (act === "float" && global.EduTechAndroid.startFloatingAi) global.EduTechAndroid.startFloatingAi();
       }
     });
